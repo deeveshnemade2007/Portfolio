@@ -3327,3 +3327,20 @@ a.pcap:hover {
         gap: 0.65rem;
     }
 }
+
+
+/* Increase Hero Name Size */
+
+#home h1 {
+    font-size: clamp(3.4rem, 12vw, 8rem);
+    line-height: 0.95;
+}
+
+
+/* Mobile adjustment */
+
+@media (max-width: 600px) {
+    #home h1 {
+        font-size: clamp(3.2rem, 13vw, 4.5rem);
+    }
+}
