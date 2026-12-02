@@ -3298,3 +3298,32 @@ a.pcap:hover {
         left: 1.5rem
     }
 }
+
+
+/* ===== Compact Home Hero Buttons ===== */
+
+#home .btns .btn {
+    padding: 0.7rem 1.3rem;
+    font-size: 0.84rem;
+    min-height: 46px;
+    gap: 0.4rem;
+    letter-spacing: 0.07em;
+}
+
+#home .btns {
+    gap: 0.8rem;
+}
+
+
+/* Mobile */
+
+@media (max-width: 600px) {
+    #home .btns .btn {
+        padding: 0.6rem 1rem;
+        font-size: 0.76rem;
+        min-height: 42px;
+    }
+    #home .btns {
+        gap: 0.65rem;
+    }
+}
