@@ -420,7 +420,8 @@ header {
 }
 
 header .wrap {
-    max-width: 1320px;
+    max-width: 100%;
+    padding: 0 clamp(1rem, 2vw, 2rem);
 }
 
 header nav {
