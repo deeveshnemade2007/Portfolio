@@ -82,6 +82,7 @@
             });
         }
         syncMetaThemeColor();
+        if (typeof syncNavPill === 'function') syncNavPill(true);
     }
 
     try {
@@ -126,7 +127,7 @@
             mb.setAttribute('aria-expanded', String(open));
         });
         lk.addEventListener('click', function(e) {
-            if (e.target.tagName === 'A') closeMobileMenu();
+            if (e.target.closest('a')) closeMobileMenu();
         });
     }
 
@@ -182,10 +183,102 @@
         }, { passive: true });
     }
 
-    /* Active nav spy & back-to-top button */
+    /* Active nav spy, sliding pill indicator & back-to-top button */
     var secs = ['home', 'about', 'skills', 'experience', 'projects', 'contact'];
     var navLinks = $$('.links a');
     var topBtn = $('#top');
+    var navHoverEl = null;
+    var navPillEl = null;
+    var activeNavLink = null;
+    var pillReady = false;
+
+    function moveNavBox(boxEl, targetEl, instantClass) {
+        if (!lk || !boxEl || !targetEl || window.innerWidth <= 900) return;
+        var lkr = lk.getBoundingClientRect();
+        var tr = targetEl.getBoundingClientRect();
+        if (!tr.width) return;
+        var x = tr.left - lkr.left - lk.clientLeft;
+        if (instantClass) lk.classList.add(instantClass);
+        boxEl.style.width = tr.width + 'px';
+        boxEl.style.transform = 'translate3d(' + x.toFixed(2) + 'px, 0, 0)';
+        if (instantClass) {
+            void boxEl.offsetWidth;
+            lk.classList.remove(instantClass);
+        }
+    }
+
+    function syncNavPill(instant) {
+        if (!lk || !navPillEl || !activeNavLink) return;
+        if (window.innerWidth <= 900) {
+            lk.classList.remove('has-pill');
+            return;
+        }
+        moveNavBox(navPillEl, activeNavLink, instant || !pillReady ? 'no-anim' : '');
+        lk.classList.add('has-pill');
+        pillReady = true;
+    }
+
+    if (lk && navLinks.length) {
+        navHoverEl = document.createElement('li');
+        navHoverEl.className = 'nav-hover';
+        navHoverEl.setAttribute('aria-hidden', 'true');
+
+        navPillEl = document.createElement('li');
+        navPillEl.className = 'nav-pill';
+        navPillEl.setAttribute('aria-hidden', 'true');
+
+        lk.insertBefore(navPillEl, lk.firstChild);
+        lk.insertBefore(navHoverEl, lk.firstChild);
+
+        navLinks.forEach(function(a) {
+            var labelText = a.textContent.trim();
+            if (labelText && !a.querySelector('.nav-lbl')) {
+                var lbl = document.createElement('span');
+                lbl.className = 'nav-lbl';
+                lbl.setAttribute('data-txt', labelText);
+                var txt = document.createElement('span');
+                txt.className = 'nav-t';
+                txt.textContent = labelText;
+                lbl.appendChild(txt);
+                a.textContent = '';
+                a.appendChild(lbl);
+            }
+            a.addEventListener('pointerenter', function(e) {
+                if (e.pointerType === 'touch' || window.innerWidth <= 900) return;
+                var wasHidden = !navHoverEl.classList.contains('show');
+                moveNavBox(navHoverEl, a, wasHidden ? 'no-hover-anim' : '');
+                navHoverEl.classList.add('show');
+            });
+            a.addEventListener('focus', function() {
+                if (window.innerWidth <= 900) return;
+                var wasHidden = !navHoverEl.classList.contains('show');
+                moveNavBox(navHoverEl, a, wasHidden ? 'no-hover-anim' : '');
+                navHoverEl.classList.add('show');
+            });
+            a.addEventListener('click', function() {
+                activeNavLink = a;
+                navLinks.forEach(function(link) {
+                    link.classList.toggle('on', link === a);
+                });
+                syncNavPill(false);
+            });
+        });
+
+        lk.addEventListener('pointerleave', function() {
+            if (navHoverEl) navHoverEl.classList.remove('show');
+        });
+        lk.addEventListener('focusout', function(e) {
+            if (navHoverEl && !lk.contains(e.relatedTarget)) navHoverEl.classList.remove('show');
+        });
+
+        window.addEventListener('resize', function() {
+            if (navHoverEl) navHoverEl.classList.remove('show');
+            syncNavPill(true);
+        });
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(function() { syncNavPill(true); });
+        }
+    }
 
     function spy() {
         var y = window.scrollY + window.innerHeight * 0.35;
@@ -197,9 +290,19 @@
         if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
             cur = 'contact';
         }
+        var nextActive = null;
         navLinks.forEach(function(a) {
-            a.classList.toggle('on', a.getAttribute('href') === '#' + cur);
+            var isOn = a.getAttribute('href') === '#' + cur;
+            a.classList.toggle('on', isOn);
+            if (isOn) nextActive = a;
         });
+        if (nextActive && nextActive !== activeNavLink) {
+            activeNavLink = nextActive;
+            syncNavPill(false);
+        } else if (!pillReady && nextActive) {
+            activeNavLink = nextActive;
+            syncNavPill(true);
+        }
         if (topBtn) {
             topBtn.classList.toggle('show', window.scrollY > 560);
         }
