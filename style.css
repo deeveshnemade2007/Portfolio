@@ -1934,6 +1934,10 @@ header nav {
     transition: flex 380ms var(--ease-out), transform 300ms var(--ease-out), opacity 240ms ease, border-color 180ms ease, box-shadow 260ms var(--ease-out);
 }
 
+.pgrid.sideview .pc.in {
+    transition-delay: 0s;
+}
+
 .pgrid.sideview .pc.is-hidden {
     display: none;
 }
@@ -2095,7 +2099,7 @@ header nav {
 @media (max-width: 1023px) {
     .pgrid.sideview {
         overflow-x: auto;
-        scroll-snap-type: x mandatory;
+        scroll-snap-type: x proximity;
         padding: 0.4rem 0.25rem 1rem;
         scrollbar-width: none;
         -webkit-overflow-scrolling: touch;
@@ -2106,14 +2110,15 @@ header nav {
     .pgrid.sideview .pc {
         flex: 0 0 min(84vw, 400px);
         scroll-snap-align: center;
+        transition: opacity 220ms ease, border-color 180ms ease, box-shadow 220ms ease;
     }
     .pgrid.sideview .pc:not(.is-big) {
-        opacity: 0.72;
-        transform: scale(0.95);
+        opacity: 0.85;
+        transform: none;
     }
     .pgrid.sideview .pc.is-big {
         opacity: 1;
-        transform: scale(1);
+        transform: none;
         border-color: var(--bd-strong);
         box-shadow: 0 18px 38px -20px rgba(var(--acrgb), 0.4);
     }

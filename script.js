@@ -337,28 +337,48 @@
 
     var projectsGrid = $('#projectsGrid');
     var projectCards = $$('#projectsGrid .pc');
+    var lastWindowScrollAt = 0;
+    var lastProjectSwitchAt = 0;
+    var lastPointerPos = { x: -1, y: -1 };
 
-    function setActiveProject(target) {
+    window.addEventListener('scroll', function() {
+        lastWindowScrollAt = Date.now();
+    }, { passive: true });
+
+    function setActiveProject(target, force) {
         if (!target || target.classList.contains('is-hidden')) return;
+        if (target.classList.contains('is-big')) return;
+        var now = Date.now();
+        if (!force && now - lastProjectSwitchAt < 400) return;
+        lastProjectSwitchAt = now;
         projectCards.forEach(function(card) {
             card.classList.toggle('is-big', card === target);
         });
     }
 
     if (projectsGrid && projectCards.length) {
+        projectsGrid.addEventListener('pointermove', function(e) {
+            if (e.pointerType === 'touch') return;
+            var dx = Math.abs(e.clientX - lastPointerPos.x);
+            var dy = Math.abs(e.clientY - lastPointerPos.y);
+            if (dx < 3 && dy < 3) return;
+            lastPointerPos.x = e.clientX;
+            lastPointerPos.y = e.clientY;
+            if (Date.now() - lastWindowScrollAt < 250) return;
+            var card = e.target.closest('.pc');
+            if (card) setActiveProject(card, false);
+        }, { passive: true });
+
         projectCards.forEach(function(card) {
-            card.addEventListener('pointerenter', function(e) {
-                if (e.pointerType !== 'touch') setActiveProject(card);
-            });
             card.addEventListener('focusin', function() {
-                setActiveProject(card);
+                setActiveProject(card, true);
             });
             card.addEventListener('click', function(e) {
-                if (!e.target.closest('a, button')) setActiveProject(card);
+                if (!e.target.closest('a, button')) setActiveProject(card, true);
             });
         });
 
-        /* Keep centered card big when swiping horizontally on mobile/tablet */
+        /* Keep centered card highlighted after horizontal swipe settles on mobile/tablet */
         var scrollSnapTimer = 0;
         projectsGrid.addEventListener('scroll', function() {
             if (window.innerWidth >= 1024) return;
@@ -377,8 +397,8 @@
                         best = card;
                     }
                 });
-                if (best) setActiveProject(best);
-            }, 90);
+                if (best) setActiveProject(best, true);
+            }, 140);
         }, { passive: true });
     }
 
