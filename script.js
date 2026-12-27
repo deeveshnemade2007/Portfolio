@@ -622,6 +622,64 @@
     if (copyBtn) copyBtn.addEventListener('click', handleCopy);
     if (copyCta) copyCta.addEventListener('click', handleCopy);
 
+    /* Smooth rAF-lerped cursor-follow motion on CTA box */
+    var ctaBox = $('.cta');
+    if (ctaBox && !reduce) {
+        var ctaCx = 0,
+            ctaCy = 0,
+            ctaTx = 0,
+            ctaTy = 0,
+            ctaHover = false,
+            ctaRaf = 0;
+
+        function tickCta() {
+            ctaRaf = 0;
+            var k = ctaHover ? 0.12 : 0.08;
+            ctaCx += (ctaTx - ctaCx) * k;
+            ctaCy += (ctaTy - ctaCy) * k;
+            ctaBox.style.setProperty('--cx', ctaCx.toFixed(2) + 'px');
+            ctaBox.style.setProperty('--cy', ctaCy.toFixed(2) + 'px');
+            if (ctaHover || Math.abs(ctaTx - ctaCx) > 0.05 || Math.abs(ctaTy - ctaCy) > 0.05) {
+                ctaRaf = requestAnimationFrame(tickCta);
+            } else {
+                ctaCx = 0;
+                ctaCy = 0;
+                ctaBox.style.setProperty('--cx', '0px');
+                ctaBox.style.setProperty('--cy', '0px');
+            }
+        }
+
+        function runCta() {
+            if (!ctaRaf) ctaRaf = requestAnimationFrame(tickCta);
+        }
+
+        function updateCtaTarget(e) {
+            if (e.pointerType === 'touch') return;
+            var r = ctaBox.getBoundingClientRect();
+            if (!r.width || !r.height) return;
+            var ox = Math.max(-0.5, Math.min(0.5, (e.clientX - r.left) / r.width - 0.5));
+            var oy = Math.max(-0.5, Math.min(0.5, (e.clientY - r.top) / r.height - 0.5));
+            ctaTx = ox * 18;
+            ctaTy = oy * 12;
+            runCta();
+        }
+
+        ctaBox.addEventListener('pointerenter', function(e) {
+            if (e.pointerType === 'touch') return;
+            ctaHover = true;
+            updateCtaTarget(e);
+        });
+
+        ctaBox.addEventListener('pointermove', updateCtaTarget, { passive: true });
+
+        ctaBox.addEventListener('pointerleave', function() {
+            ctaHover = false;
+            ctaTx = 0;
+            ctaTy = 0;
+            runCta();
+        });
+    }
+
     /* Subtle ambient pointer glow canvas (disabled for reduced motion or professional style) */
     (function() {
         var cv = document.getElementById('fluid');
