@@ -404,18 +404,13 @@
 
     bindFilter('[data-filter]', '#skillsGrid .sc', 'data-filter', 'data-cat');
 
-    /* Horizontal Certificates & Achievements showcase + month filter + 3D spotlight */
+    /* Certificates & Achievements 2-column uniform grid + month filter + 3D tilt */
     var certChain = $('#certChain');
-    var certPrev = $('#certPrev');
-    var certNext = $('#certNext');
-    var certProgressBar = $('#certProgressBar');
     var certTabs = $$('.cert-tab[data-cert-month]');
 
     if (certChain) {
-        var certShell = certChain.closest('.chain-shell') || certChain;
         var certItems = $$('#certChain .cl');
         var certCards = $$('#certChain .mini');
-        var manualCertOverrideUntil = 0;
 
         certCards.forEach(function(card, idx) {
             card.style.setProperty('--ci', idx);
@@ -426,8 +421,8 @@
                     if (!r.width || !r.height) return;
                     var px = (e.clientX - r.left) / r.width;
                     var py = (e.clientY - r.top) / r.height;
-                    card.style.setProperty('--rx', ((px - 0.5) * 8).toFixed(2) + 'deg');
-                    card.style.setProperty('--ry', ((0.5 - py) * 7).toFixed(2) + 'deg');
+                    card.style.setProperty('--rx', ((px - 0.5) * 6).toFixed(2) + 'deg');
+                    card.style.setProperty('--ry', ((0.5 - py) * 5).toFixed(2) + 'deg');
                 }, { passive: true });
 
                 card.addEventListener('pointerleave', function() {
@@ -436,28 +431,6 @@
                 });
             }
         });
-
-        function updateCertNav() {
-            var maxScroll = Math.max(0, certChain.scrollWidth - certChain.clientWidth);
-            if (certPrev && certNext) {
-                certPrev.disabled = certChain.scrollLeft <= 4;
-                certNext.disabled = maxScroll <= 4 || certChain.scrollLeft >= maxScroll - 4;
-            }
-            if (certProgressBar) {
-                var ratio = maxScroll <= 4 ? 1 : Math.min(1, Math.max(0.18, (certChain.scrollLeft + certChain.clientWidth) / certChain.scrollWidth));
-                certProgressBar.style.width = (ratio * 100).toFixed(1) + '%';
-            }
-        }
-
-        function scrollCertBy(dir) {
-            manualCertOverrideUntil = Date.now() + 1800;
-            var firstItem = certChain.querySelector('.cl:not(.is-hidden)');
-            var step = firstItem ? firstItem.offsetWidth + 18 : 300;
-            certChain.scrollBy({
-                left: dir * step,
-                behavior: reduce ? 'auto' : 'smooth'
-            });
-        }
 
         if (certTabs.length) {
             certTabs.forEach(function(tab) {
@@ -490,86 +463,9 @@
                             }
                         }
                     });
-                    certChain.scrollTo({ left: 0, behavior: 'auto' });
-                    requestAnimationFrame(updateCertNav);
                 });
             });
         }
-
-        if (certPrev) certPrev.addEventListener('click', function() { scrollCertBy(-1); });
-        if (certNext) certNext.addEventListener('click', function() { scrollCertBy(1); });
-
-        var certRaf = 0;
-        certChain.addEventListener('scroll', function() {
-            if (certRaf) return;
-            certRaf = requestAnimationFrame(function() {
-                certRaf = 0;
-                updateCertNav();
-            });
-        }, { passive: true });
-        window.addEventListener('resize', updateCertNav);
-        updateCertNav();
-
-        var certDragging = false;
-        var certStartX = 0;
-        var certStartScroll = 0;
-
-        certChain.addEventListener('pointerdown', function(e) {
-            if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('a, button')) return;
-            manualCertOverrideUntil = Date.now() + 2500;
-            certDragging = true;
-            certStartX = e.clientX;
-            certStartScroll = certChain.scrollLeft;
-            certChain.classList.add('is-drag');
-        });
-
-        window.addEventListener('pointermove', function(e) {
-            if (!certDragging) return;
-            var dx = e.clientX - certStartX;
-            certChain.scrollLeft = certStartScroll - dx;
-        });
-
-        function stopCertDrag() {
-            if (!certDragging) return;
-            certDragging = false;
-            certChain.classList.remove('is-drag');
-        }
-        window.addEventListener('pointerup', stopCertDrag);
-        window.addEventListener('pointercancel', stopCertDrag);
-
-        certShell.addEventListener('wheel', function(e) {
-            var dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
-            var dx = e.deltaMode === 1 ? e.deltaX * 40 : e.deltaX;
-            if (Math.abs(dy) <= Math.abs(dx)) return;
-            var maxScroll = certChain.scrollWidth - certChain.clientWidth;
-            if (maxScroll <= 4) return;
-            var atStart = certChain.scrollLeft <= 1;
-            var atEnd = certChain.scrollLeft >= maxScroll - 1;
-            if ((dy < 0 && !atStart) || (dy > 0 && !atEnd)) {
-                e.preventDefault();
-                manualCertOverrideUntil = Date.now() + 1800;
-                certChain.scrollLeft += dy * 1.25;
-            }
-        }, { passive: false });
-
-        var pageCertRaf = 0;
-        window.addEventListener('scroll', function() {
-            if (certDragging || Date.now() < manualCertOverrideUntil) return;
-            if (pageCertRaf) return;
-            pageCertRaf = requestAnimationFrame(function() {
-                pageCertRaf = 0;
-                var maxScroll = certChain.scrollWidth - certChain.clientWidth;
-                if (maxScroll <= 4) return;
-                var rect = certShell.getBoundingClientRect();
-                var vh = window.innerHeight || 900;
-                if (rect.bottom < 0 || rect.top > vh) return;
-                var startY = vh * 0.85;
-                var endY = vh * 0.12;
-                var progress = (startY - rect.top) / Math.max(1, startY - endY);
-                progress = Math.max(0, Math.min(1, progress));
-                certChain.scrollLeft = progress * maxScroll;
-            });
-        }, { passive: true });
     }
 
     /* Copy email address (footer + CTA) */
